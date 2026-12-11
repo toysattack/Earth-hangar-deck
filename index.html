@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>オリジナルハンガーデック V7 // ORIGINAL HANGAR DECK</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Orbitron:wght@600;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+--light-rgb: 56, 189, 248;
+--light-intensity: 0.94;
+}
+* {
+box-sizing: border-box;
+-webkit-tap-highlight-color: transparent;
+}
+html, body {
+margin: 0;
+padding: 0;
+width: 100vw;
+height: 100dvh;
+overflow: hidden;
+background-color: #02040a;
+color: #e2e8f0;
+font-family: 'Inter', sans-serif;
+user-select: none;
+-webkit-user-select: none;
+}
+input {
+user-select: text !important;
+-webkit-user-select: text !important;
+}
+.font-orbitron { font-family: 'Orbitron', sans-serif; }
+.font-mono-tech { font-family: 'Share Tech Mono', monospace; }
+/* 全背景・装飾・閃光オーバーレイはタッチ判定を一切奪わない */
+.visual-only {
+pointer-events: none !important;
+}
+/* 操作サイドバーとボタンは常に最前面かつ確実にタップ可能 */
+.control-sidebar {
+pointer-events: auto !important;
+position: relative;
+z-index: 9999;
+}
+.tap-btn {
+pointer-events: auto !important;
+touch-action: manipulation;
+cursor: pointer;
+min-height: 44px;
+position: relative;
+z-index: 10000;
+transition: transform 0.08s ease, filter 0.15s ease;
+}
+.tap-btn:active {
+transform: scale(0.95);
+filter: brightness(1.18);
+}
+.compact-tap-btn {
+pointer-events: auto !important;
+touch-action: manipulation;
+cursor: pointer;
+position: relative;
+z-index: 10000;
+transition: transform 0.08s ease, filter 0.15s ease;
+}
+.compact-tap-btn:active {
+transform: scale(0.94);
+filter: brightness(1.18);
+}
+/* セーフエリア対応メインシェル（デッキ領域を約88%前後まで広く確保） */
+.app-shell {
+width: 100vw;
+height: 100dvh;
+padding-top: max(3px, env(safe-area-inset-top));
+padding-bottom: max(3px, env(safe-area-inset-bottom));
+padding-left: max(5px, env(safe-area-inset-left));
+padding-right: max(6px, env(safe-area-inset-right));
+display: flex;
+flex-direction: row;
+align-items: stretch;
+justify-content: space-between;
+gap: 5px;
+position: relative;
+z-index: 20;
+}
+/* ハザードストライプ */
+.hazard-stripe {
+background: repeating-linear-gradient(
+-45deg,
+#f59e0b,
+#f59e0b 7px,
+#0f172a 7px,
+#0f172a 14px
+);
+}
+/* 四隅の回転警告灯（パトランプ） */
+.patrol-beacon {
+position: relative;
+border-radius: 9999px;
+background: radial-gradient(circle at 35% 35%, #334155 0%, #0f172a 55%, #020617 100%);
+border: 2.5px solid rgba(148, 163, 184, 0.35);
+box-shadow: 0 0 18px rgba(0, 0, 0, 0.9), inset 0 0 12px rgba(0, 0, 0, 0.95);
+pointer-events: none !important;
+}
+.beacon-core {
+position: absolute;
+inset: 18%;
+border-radius: 9999px;
+background: radial-gradient(circle, #475569 0%, #1e293b 100%);
+transition: all 0.25s ease;
+z-index: 2;
+pointer-events: none !important;
+}
+.beacon-sweep {
+position: absolute;
+inset: -90%;
+border-radius: 9999px;
+opacity: 0.08;
+pointer-events: none !important;
+z-index: 1;
+}
+/* 警告モード中の強烈なパトランプ回転＆発光 */
+.state-warning .patrol-beacon {
+border-color: rgba(239, 68, 68, 0.95);
+box-shadow: 0 0 34px rgba(239, 68, 68, 0.95), 0 0 68px rgba(245, 158, 11, 0.65);
+}
+.state-warning .beacon-core {
+background: radial-gradient(circle, #ffffff 0%, #fbbf24 35%, #ef4444 80%);
+box-shadow: 0 0 24px #ef4444, 0 0 44px #f59e0b;
+animation: corePulse 0.4s ease-in-out infinite alternate;
+}
+.state-warning .beacon-sweep {
+opacity: 1;
+background: conic-gradient(
+from 0deg,
+transparent 0deg,
+rgba(239, 68, 68, 0.15) 35deg,
+rgba(239, 68, 68, 0.95) 80deg,
+rgba(255, 255, 255, 1) 90deg,
+rgba(245, 158, 11, 0.95) 100deg,
+rgba(239, 68, 68, 0.15) 145deg,
+transparent 180deg,
+rgba(239, 68, 68, 0.15) 215deg,
+rgba(239, 68, 68, 0.95) 260deg,
+rgba(255, 255, 255, 1) 270deg,
+rgba(245, 158, 11, 0.95) 280deg,
+rgba(239, 68, 68, 0.15) 325deg,
+transparent 360deg
+);
+animation: spinBeaconFast 0.85s linear infinite;
+}
+/* 発進モード中のパトランプ */
+.state-launch .patrol-beacon {
+border-color: rgba(var(--light-rgb), 0.95);
+box-shadow: 0 0 38px rgba(var(--light-rgb), 0.95);
+}
+.state-launch .beacon-core {
+background: radial-gradient(circle, #ffffff 10%, rgba(var(--light-rgb), 1) 85%);
+box-shadow: 0 0 28px #ffffff, 0 0 48px rgba(var(--light-rgb), 1);
+}
+.state-launch .beacon-sweep {
+opacity: 0.95;
+background: conic-gradient(
+from 0deg,
+transparent 0deg,
+rgba(var(--light-rgb), 0.2) 45deg,
+rgba(var(--light-rgb), 0.95) 85deg,
+#ffffff 90deg,
+rgba(var(--light-rgb), 0.95) 95deg,
+rgba(var(--light-rgb), 0.2) 135deg,
+transparent 180deg,
+rgba(var(--light-rgb), 0.2) 225deg,
+rgba(var(--light-rgb), 0.95) 265deg,
+#ffffff 270deg,
+rgba(var(--light-rgb), 0.95) 275deg,
+rgba(var(--light-rgb), 0.2) 315deg,
+transparent 360deg
+);
+animation: spinBeaconFast 0.58s linear infinite;
+}
+@keyframes spinBeaconFast {
+0% { transform: rotate(0deg); }
+100% { transform: rotate(360deg); }
+}
+@keyframes corePulse {
+0% { transform: scale(0.9); filter: brightness(0.9); }
+100% { transform: scale(1.15); filter: brightness(1.35); }
+}
+/* 画面端の警告ストロボフラッシュ */
+.edge-strobe {
+pointer-events: none !important;
+opacity: 0;
+box-shadow: inset 0 0 62px rgba(239, 68, 68, 0.95), inset 0 0 24px rgba(245, 158, 11, 0.9);
+}
+.state-warning .edge-strobe {
+animation: strobeFlash 0.6s ease-in-out infinite alternate;
+}
+@keyframes strobeFlash {
+0% { opacity: 0.1; }
+100% { opacity: 0.92; }
+}
+/* 超大型八角形アンダーライティング・リフトデッキ */
+.octa-deck-frame {
+clip-path: polygon(3.5% 0%, 96.5% 0%, 100% 7%, 100% 93%, 96.5% 100%, 3.5% 100%, 0% 93%, 0% 7%);
+pointer-events: none !important;
+}
+.underlight-surface {
+background:
+radial-gradient(
+ellipse at center,
+rgba(255, 255, 255, calc(var(--light-intensity) * 0.96)) 0%,
+rgba(var(--light-rgb), calc(var(--light-intensity) * 0.9)) 52%,
+rgba(var(--light-rgb), calc(var(--light-intensity) * 0.58)) 84%,
+rgba(var(--light-rgb), calc(var(--light-intensity) * 0.3)) 100%
+),
+repeating-linear-gradient(90deg, rgba(15, 23, 42, 0.14) 0px, rgba(15, 23, 42, 0.14) 1px, transparent 1px, transparent 28px),
+repeating-linear-gradient(0deg, rgba(15, 23, 42, 0.14) 0px, rgba(15, 23, 42, 0.14) 1px, transparent 1px, transparent 28px);
+box-shadow:
+inset 0 0 42px rgba(255, 255, 255, calc(var(--light-intensity) * 0.8)),
+0 0 55px rgba(var(--light-rgb), calc(var(--light-intensity) * 0.65));
+transition: background 0.25s ease, filter 0.25s ease;
+pointer-events: none !important;
+}
+.state-standby .underlight-surface {
+animation: standbyBreath 4s ease-in-out infinite;
+}
+@keyframes standbyBreath {
+0%, 100% { filter: brightness(0.95); }
+50% { filter: brightness(1.08); }
+}
+.state-launch .underlight-surface {
+filter: brightness(1.25) contrast(1.05);
+}
+/* 足元固定クランプ */
+.clamp-arm {
+transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+pointer-events: none !important;
+}
+.state-standby .clamp-top-left { transform: translate(0, 0); }
+.state-standby .clamp-top-right { transform: translate(0, 0); }
+.state-standby .clamp-bot-left { transform: translate(0, 0); }
+.state-standby .clamp-bot-right { transform: translate(0, 0); }
+.state-warning .clamp-top-left { transform: translate(-5px, -5px); }
+.state-warning .clamp-top-right { transform: translate(5px, -5px); }
+.state-warning .clamp-bot-left { transform: translate(-5px, 5px); }
+.state-warning .clamp-bot-right { transform: translate(5px, 5px); }
+.state-launch .clamp-top-left { transform: translate(-22px, -18px); }
+.state-launch .clamp-top-right { transform: translate(22px, -18px); }
+.state-launch .clamp-bot-left { transform: translate(-22px, 18px); }
+.state-launch .clamp-bot-right { transform: translate(22px, 18px); }
+.warning-blink {
+animation: blinkFast 0.55s steps(2, start) infinite;
+}
+@keyframes blinkFast {
+0%, 100% { opacity: 1; }
+50% { opacity: 0.2; }
+}
+/* 武装・出動閃光オーバーレイ */
+.weapon-flash-layer {
+pointer-events: none !important;
+opacity: 0;
+}
+.flash-launch {
+background: radial-gradient(circle, #ffffff 0%, rgba(56, 189, 248, 0.92) 60%, transparent 100%);
+animation: flashPulse 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.flash-vulcan {
+background: radial-gradient(circle, #fef08a 0%, rgba(249, 115, 22, 0.92) 55%, transparent 100%);
+animation: vulcanStrobe 0.55s steps(2, end) forwards;
+}
+.flash-beam {
+background: radial-gradient(circle, #ffffff 0%, rgba(236, 72, 153, 0.96) 45%, rgba(56, 189, 248, 0.75) 82%, transparent 100%);
+animation: beamSnapFlash 0.65s cubic-bezier(0.12, 0.9, 0.25, 1) forwards;
+}
+.flash-saber {
+background: radial-gradient(circle, #ffffff 0%, rgba(16, 185, 129, 0.94) 55%, rgba(6, 182, 212, 0.72) 85%, transparent 100%);
+animation: flashPulse 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes flashPulse {
+0% { opacity: 0.96; transform: scale(0.92); }
+100% { opacity: 0; transform: scale(1.12); }
+}
+@keyframes beamSnapFlash {
+0% { opacity: 1; transform: scale(0.96); }
+20% { opacity: 0.95; transform: scale(1.04); }
+100% { opacity: 0; transform: scale(1.1); }
+}
+@keyframes vulcanStrobe {
+0% { opacity: 0.95; }
+20% { opacity: 0.1; }
+40% { opacity: 0.95; }
+60% { opacity: 0.1; }
+80% { opacity: 0.9; }
+100% { opacity: 0; }
+}
+</style>
+</head>
+<body class="state-standby">
+<!-- 背景：深宇宙＆カタパルト加速シャフトCanvas -->
+<canvas id="hangarCanvas" class="visual-only fixed inset-0 w-full h-full z-0"></canvas>
+<!-- 画面端の警告ストロボフラッシュ -->
+<div class="edge-strobe visual-only fixed inset-0 z-10"></div>
+<!-- 縦画面時の回転ガイド -->
+<div id="portraitNotice" class="visual-only fixed top-2 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 bg-slate-950/95 border border-amber-400 text-amber-300 px-3 py-1 rounded-full text-xs shadow-xl whitespace-nowrap">
+<span>📱 オリジナルハンガーデック V7 は横画面がおすすめです</span>
+</div>
+<!-- =========================================================
+初回起動＆出撃情報（コードネーム・機体名・パイロット名）登録モーダル
+========================================================= -->
+<div id="identityModal" class="fixed inset-0 z-[20000] flex items-center justify-center bg-slate-950/90 backdrop-blur-md p-3 sm:p-4" style="pointer-events: auto;">
+<div class="w-full max-w-md bg-slate-900 border-2 border-cyan-500/80 rounded-2xl p-4 sm:p-5 shadow-[0_0_50px_rgba(56,189,248,0.4)] max-h-[94dvh] overflow-y-auto">
+<div class="flex items-center justify-between border-b border-slate-700 pb-2 mb-3">
+<div>
+<div class="font-orbitron text-[10px] sm:text-xs tracking-widest text-cyan-400 font-bold">ORIGINAL HANGAR DECK V7 // DEEP SPACE BAY</div>
+<h1 class="text-base sm:text-lg font-extrabold text-white mt-0.5">出撃データ＆デッキ起動設定</h1>
+</div>
+<div class="w-3 h-3 rounded-full bg-cyan-400 animate-ping"></div>
+</div>
+<p class="text-xs text-slate-300 leading-relaxed mb-3">
+コードネーム（3桁までの数字）、機体名、パイロット名を設定できます。発進時に「コードネーム123、〇〇、（パイロット名）、出動！」とコールします。
+</p>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3">
+<div>
+<label for="codeNameInput" class="block text-[11px] font-bold text-amber-300 tracking-wider mb-1">コードネーム（3桁迄）</label>
+<input
+id="codeNameInput"
+type="text"
+inputmode="numeric"
+maxlength="3"
+value="001"
+placeholder="例: 001 / 123"
+class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-amber-500/70 text-amber-300 font-mono-tech font-bold text-base focus:outline-none focus:border-cyan-400"
+/>
+</div>
+<div class="sm:col-span-2">
+<label for="unitNameInput" class="block text-[11px] font-bold text-cyan-300 tracking-wider mb-1">機体名</label>
+<input
+id="unitNameInput"
+type="text"
+maxlength="24"
+value="アストライオス"
+placeholder="例：アストライオス / ヴァルキリー"
+class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-cyan-500/70 text-white font-bold text-base focus:outline-none focus:border-amber-400"
+/>
+</div>
+</div>
+<div class="mb-4">
+<label for="pilotInput" class="block text-[11px] font-bold text-emerald-300 tracking-wider mb-1">パイロット名</label>
+<input
+id="pilotInput"
+type="text"
+maxlength="16"
+value="パイロット"
+placeholder="例：パイロット / トイズ / レイ"
+class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-emerald-500/70 text-white font-bold text-base focus:outline-none focus:border-amber-400"
+/>
+</div>
+<button id="startDeckBtn" type="button" class="tap-btn w-full py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-400 text-slate-950 font-orbitron font-black text-sm tracking-wider shadow-[0_0_20px_rgba(56,189,248,0.65)]">
+デッキ起動 / START V7
+</button>
+</div>
+</div>
+<!-- =========================================================
+メイン画面：超大型発進デッキ（約88%）＋ 細め右操作パネル（約12%）
+========================================================= -->
+<div class="app-shell">
+<!-- 【左側～中央エリア】超大型発進リフトデッキ＆四隅のパトランプ -->
+<section id="deckArena" class="visual-only relative flex-1 min-w-0 h-full flex flex-col justify-between">
+<!-- 上部テレメトリバー -->
+<div class="visual-only w-full flex items-center justify-between px-1 z-20">
+<div class="flex items-center gap-1.5 bg-slate-950/85 border border-slate-700/80 px-2 py-0.5 rounded-md min-w-0">
+<span id="statusLed" class="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#38bdf8] shrink-0"></span>
+<span class="font-bold text-[10px] sm:text-xs text-white truncate">オリジナルハンガーデック V7</span>
+<span class="text-slate-600 text-[10px] shrink-0">|</span>
+<span id="statusCode" class="font-orbitron text-[11px] sm:text-xs font-black tracking-widest text-cyan-300 shrink-0">STANDBY</span>
+<span id="statusSubText" class="hidden lg:inline text-[10px] font-semibold text-slate-200 truncate">深宇宙管制待機・テレメトリ監視中</span>
+</div>
+<div class="flex items-center gap-2 bg-slate-950/85 border border-slate-700/80 px-2 py-0.5 rounded-md font-mono-tech text-[10px] sm:text-xs shrink-0">
+<span id="telemetryAltitude" class="text-amber-400 font-bold">DEPTH: -45.0m</span>
+<span class="text-slate-500">/</span>
+<span id="telemetryGravity" class="text-cyan-300">SPACE: 0.00G</span>
+</div>
+</div>
+<!-- 中央：超大型八角形リフトデッキ（1/144ガンプラ・1/12フィギュア／メカ対応） -->
+<div class="visual-only relative flex-1 w-full my-0.5 flex items-center justify-center">
+<!-- 四隅の回転警告灯（パトランプ） -->
+<div class="patrol-beacon absolute -top-0.5 left-0 w-9 h-9 sm:w-12 sm:h-12 z-30">
+<div class="beacon-sweep"></div>
+<div class="beacon-core"></div>
+</div>
+<div class="patrol-beacon absolute -top-0.5 right-0 w-9 h-9 sm:w-12 sm:h-12 z-30">
+<div class="beacon-sweep"></div>
+<div class="beacon-core"></div>
+</div>
+<div class="patrol-beacon absolute -bottom-0.5 left-0 w-9 h-9 sm:w-12 sm:h-12 z-30">
+<div class="beacon-sweep"></div>
+<div class="beacon-core"></div>
+</div>
+<div class="patrol-beacon absolute -bottom-0.5 right-0 w-9 h-9 sm:w-12 sm:h-12 z-30">
+<div class="beacon-sweep"></div>
+<div class="beacon-core"></div>
+</div>
+<!-- デッキ外枠 -->
+<div class="octa-deck-frame relative w-[98.5%] h-[98.5%] bg-slate-800/90 p-1 sm:p-1.5 shadow-[0_0_55px_rgba(0,0,0,0.95)] flex items-center justify-center">
+<div class="absolute top-0 left-8 right-8 h-1 hazard-stripe opacity-85 z-20"></div>
+<div class="absolute bottom-0 left-8 right-8 h-1 hazard-stripe opacity-85 z-20"></div>
+<!-- 四隅の可動式フットクランプ -->
+<div class="clamp-arm clamp-top-left absolute top-2.5 left-2.5 w-6 h-6 border-t-4 border-l-4 border-amber-400 z-20"></div>
+<div class="clamp-arm clamp-top-right absolute top-2.5 right-2.5 w-6 h-6 border-t-4 border-r-4 border-amber-400 z-20"></div>
+<div class="clamp-arm clamp-bot-left absolute bottom-2.5 left-2.5 w-6 h-6 border-b-4 border-l-4 border-amber-400 z-20"></div>
+<div class="clamp-arm clamp-bot-right absolute bottom-2.5 right-2.5 w-6 h-6 border-b-4 border-r-4 border-amber-400 z-20"></div>
+<!-- 光るアンダーライティング床面 -->
+<div id="underlightSurface" class="octa-deck-frame underlight-surface relative w-full h-full flex flex-col items-center justify-center overflow-hidden">
+<!-- 武装・出動フラッシュ専用レイヤー -->
+<div id="weaponFlashLayer" class="weapon-flash-layer absolute inset-0 z-10"></div>
+<!-- 広大なポジショニングガイド -->
+<div class="w-[85%] h-[86%] rounded-full border-2 border-dashed border-slate-950/35 flex items-center justify-center">
+<div class="w-[70%] h-[74%] rounded-full border border-slate-950/30 flex items-center justify-center">
+<div class="w-12 h-[2px] bg-slate-950/40"></div>
+<div class="h-12 w-[2px] bg-slate-950/40 -ml-[25px]"></div>
+</div>
+</div>
+<!-- デッキ内ステンシル刻印 -->
+<div class="absolute top-1.5 left-7 right-7 flex justify-between text-[8px] sm:text-[10px] font-mono-tech font-bold text-slate-950/75 tracking-widest">
+<span id="deckStencilLeft">CODE: 001 // アストライオス</span>
+<span class="hidden sm:inline">ORIGINAL HANGAR DECK V7 // WIDE BAY</span>
+</div>
+<!-- WARNING 発動中の大型警告オーバーレイ -->
+<div id="deckWarningBanner" class="hidden absolute inset-x-0 top-1/2 -translate-y-1/2 bg-slate-950/90 border-y-2 border-red-500 py-1.5 text-center warning-blink z-20 shadow-2xl">
+<div class="font-orbitron text-xs sm:text-xl font-black tracking-[0.2em] text-amber-400">
+⚠ WARNING // LIFT ASCENDING ⚠
+</div>
+<div class="text-[9px] sm:text-xs font-bold text-red-400 tracking-wider">
+ハッチ開放・リフト上昇シークエンス作動中
+</div>
+</div>
+<!-- 発進時のカットインテロップ -->
+<div id="launchCalloutBanner" class="hidden absolute inset-x-0 top-1/2 -translate-y-1/2 bg-slate-950/90 border-y-2 border-cyan-400 py-2 text-center z-20 shadow-2xl">
+<div id="launchCalloutText" class="font-orbitron text-sm sm:text-2xl font-black tracking-wider text-white px-2">
+コードネーム001、アストライオス、パイロット、出動！
+</div>
+<div class="font-mono-tech text-[9px] sm:text-xs text-cyan-300 tracking-widest mt-0.5">
+DEEP SPACE CATAPULT // LAUNCH SEQUENCE
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- 下部管制字幕バー -->
+<div id="commsSubtitleBar" class="visual-only w-full bg-slate-950/85 border border-slate-700/80 px-2 py-0.5 rounded-md flex items-center justify-between gap-2">
+<div class="flex items-center gap-1.5 overflow-hidden">
+<span class="px-1 py-0.2 rounded bg-cyan-500/20 border border-cyan-500/40 font-orbitron text-[8px] font-bold text-cyan-300 shrink-0">OP</span>
+<p id="narrationSubtitle" class="text-[10px] sm:text-xs text-slate-200 truncate font-medium">
+オリジナルハンガーデック V7 オンライン。発進シークエンス待機中。
+</p>
+</div>
+<span id="identityBadgeBottom" class="font-mono-tech text-[9px] sm:text-[10px] text-amber-400 shrink-0 font-bold truncate max-w-[45%]">
+#001 / アストライオス / パイロット
+</span>
+</div>
+</section>
+<!-- =========================================================
+【右側細め操作パネル（機体配置スペース最大化・人差し指タップ対応）】
+========================================================= -->
+<aside id="rightControlPanel" class="control-sidebar w-[104px] sm:w-[118px] shrink-0 h-full bg-slate-950/95 border border-slate-700 rounded-2xl p-1 flex flex-col justify-between gap-1 shadow-2xl overflow-y-auto">
+<!-- 上段：コードネーム＆機体名＆パイロット名 編集＆BGM切替 -->
+<div class="flex items-center gap-1 shrink-0">
+<button id="editIdentityBtn" type="button" class="compact-tap-btn flex-1 min-w-0 h-9 bg-slate-900 border border-slate-700 rounded-lg px-1 text-left overflow-hidden flex flex-col justify-center">
+<div class="text-[7px] font-orbitron text-amber-300 leading-none">#<span id="codeNameDisplay">001</span> ✎</div>
+<div id="unitPilotDisplay" class="text-[9px] font-bold text-cyan-300 truncate mt-0.5 leading-none">アストライオス</div>
+</button>
+<button id="muteToggleBtn" type="button" class="compact-tap-btn w-8 h-9 shrink-0 rounded-lg bg-cyan-500/20 border border-cyan-400/70 text-cyan-300 flex flex-col items-center justify-center leading-none">
+<span id="muteIcon" class="text-xs">🔊</span>
+<span class="text-[6px] font-orbitron">BGM</span>
+</button>
+</div>
+<!-- 中段1：メイン3モードボタン（待機・警告・発進） -->
+<div class="flex flex-col gap-1 shrink-0">
+<button id="btnStandby" data-mode="standby" type="button" class="mode-btn compact-tap-btn w-full h-8 sm:h-9 px-1.5 rounded-lg font-bold text-[10px] sm:text-[11px] tracking-wider bg-cyan-500 text-slate-950 shadow-[0_0_12px_rgba(56,189,248,0.65)] flex items-center justify-between">
+<span>待機</span>
+<span class="font-orbitron text-[7px] opacity-80">STBY</span>
+</button>
+<button id="btnWarning" data-mode="warning" type="button" class="mode-btn compact-tap-btn w-full h-8 sm:h-9 px-1.5 rounded-lg font-bold text-[10px] sm:text-[11px] tracking-wider bg-slate-900 text-amber-400 border border-amber-500/50 flex items-center justify-between">
+<span>警告</span>
+<span class="font-orbitron text-[7px] opacity-80">WARN</span>
+</button>
+<button id="btnLaunch" data-mode="launch" type="button" class="mode-btn compact-tap-btn w-full h-8 sm:h-9 px-1.5 rounded-lg font-black text-[10px] sm:text-[11px] tracking-wider bg-slate-900 text-emerald-300 border border-emerald-500/50 flex items-center justify-between">
+<span>発進</span>
+<span class="font-orbitron text-[7px] opacity-80">LNCH</span>
+</button>
+</div>
+<!-- 中段2：4種武装＆出動サウンドボタン -->
+<div class="grid grid-cols-2 gap-1 border-t border-slate-800 pt-1 shrink-0">
+<button id="sfxSortieBtn" type="button" class="compact-tap-btn h-9 rounded-lg bg-sky-950/90 border border-sky-400/60 text-sky-200 flex flex-col items-center justify-center leading-tight">
+<span class="text-[10px] leading-none">🚀</span>
+<span class="text-[8px] font-bold mt-0.5">出動音</span>
+</button>
+<button id="sfxVulcanBtn" type="button" class="compact-tap-btn h-9 rounded-lg bg-amber-950/90 border border-amber-400/60 text-amber-200 flex flex-col items-center justify-center leading-tight">
+<span class="text-[10px] leading-none">🔫</span>
+<span class="text-[8px] font-bold mt-0.5">バルカン</span>
+</button>
+<button id="sfxBeamBtn" type="button" class="compact-tap-btn h-9 rounded-lg bg-fuchsia-950/90 border border-fuchsia-400/60 text-fuchsia-200 flex flex-col items-center justify-center leading-tight">
+<span class="text-[10px] leading-none">⚡</span>
+<span class="text-[8px] font-bold mt-0.5">ビーム砲</span>
+</button>
+<button id="sfxSaberBtn" type="button" class="compact-tap-btn h-9 rounded-lg bg-emerald-950/90 border border-emerald-400/60 text-emerald-200 flex flex-col items-center justify-center leading-tight">
+<span class="text-[10px] leading-none">⚔️</span>
+<span class="text-[8px] font-bold mt-0.5">サーベル</span>
+</button>
+</div>
+<!-- 下段：ライト色＆光量調整 -->
+<div class="flex flex-col gap-1.5 border-t border-slate-800 pt-1.5 shrink-0">
+<div class="flex items-center justify-between px-0.5">
+<button data-rgb="56, 189, 248" type="button" class="light-color-btn compact-tap-btn w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-sky-400 ring-2 ring-white" aria-label="シアン"></button>
+<button data-rgb="239, 68, 68" type="button" class="light-color-btn compact-tap-btn w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-red-500 opacity-75" aria-label="レッド"></button>
+<button data-rgb="245, 158, 11" type="button" class="light-color-btn compact-tap-btn w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-amber-400 opacity-75" aria-label="アンバー"></button>
+<button data-rgb="168, 85, 247" type="button" class="light-color-btn compact-tap-btn w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-purple-500 opacity-75" aria-label="パープル"></button>
+<button data-rgb="248, 250, 252" type="button" class="light-color-btn compact-tap-btn w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-white opacity-75" aria-label="ホワイト"></button>
+</div>
+<div class="flex items-center gap-1 px-0.5 pb-0.5">
+<span class="text-[8px] font-bold text-slate-400 shrink-0">光量</span>
+<input id="lightIntensitySlider" type="range" min="0.25" max="1.0" step="0.05" value="0.94" class="w-full h-4 cursor-pointer" style="pointer-events: auto; touch-action: pan-x;" />
+</div>
+</div>
+</aside>
+</div>
+<script>
+/
+* オリジナルハンガーデック V7（Original Hangar Deck V7）
+* - コードネーム（最大3桁数字）・機体名・パイロット名入力対応
+* - 発進時ナレーション：「コードネーム123、〇〇、（パイロット名）、出動！」
+* - 細め右パネル＆広大な発進デッキエリア（枠非表示機能は廃止）
+* - 深宇宙・コスミックアンビエントBGM＋シャープ＆パンチのあるビームライフル/ビーム砲SE
+*/
+const appState = {
+mode: 'standby',
+codeName: '001',
+unitName: 'アストライオス',
+pilotName: 'パイロット',
+audioEnabled: true,
+lightRgb: '56, 189, 248',
+lightIntensity: 0.94,
+elevation: -45.0,
+scrollOffset: 0,
+shaftSpeed: 0.28,
+narrationIndex: 0
+};
+const STANDBY_LINES = [
+'オリジナルハンガーデック V7、深宇宙軌道上で待機中。リアクター出力安定、システムオールグリーン。',
+'高度マイナス45メートル、発進デッキ固定クランプ作動中。目標宙域まで1,200フィートを監視しています。',
+'武装システムエネルギー充填完了。バルカン、ビーム砲、ビームサーベル全系統即応状態です。',
+'無重力・宇宙環境データリンク完了。リフト上昇およびカタパルト射出シークエンス待機中です。'
+];
+// DOM参照
+const bodyEl = document.body;
+const canvas = document.getElementById('hangarCanvas');
+const ctx = canvas.getContext('2d');
+const identityModal = document.getElementById('identityModal');
+const codeNameInput = document.getElementById('codeNameInput');
+const unitNameInput = document.getElementById('unitNameInput');
+const pilotInput = document.getElementById('pilotInput');
+const startDeckBtn = document.getElementById('startDeckBtn');
+const editIdentityBtn = document.getElementById('editIdentityBtn');
+const codeNameDisplay = document.getElementById('codeNameDisplay');
+const unitPilotDisplay = document.getElementById('unitPilotDisplay');
+const deckStencilLeft = document.getElementById('deckStencilLeft');
+const identityBadgeBottom = document.getElementById('identityBadgeBottom');
+const muteToggleBtn = document.getElementById('muteToggleBtn');
+const muteIcon = document.getElementById('muteIcon');
+const statusLed = document.getElementById('statusLed');
+const statusCode = document.getElementById('statusCode');
+const statusSubText = document.getElementById('statusSubText');
+const telemetryAltitude = document.getElementById('telemetryAltitude');
+const telemetryGravity = document.getElementById('telemetryGravity');
+const deckWarningBanner = document.getElementById('deckWarningBanner');
+const launchCalloutBanner = document.getElementById('launchCalloutBanner');
+const launchCalloutText = document.getElementById('launchCalloutText');
+const narrationSubtitle = document.getElementById('narrationSubtitle');
+const weaponFlashLayer = document.getElementById('weaponFlashLayer');
+const rightControlPanel = document.getElementById('rightControlPanel');
+const lightIntensitySlider = document.getElementById('lightIntensitySlider');
+const portraitNotice = document.getElementById('portraitNotice');
+const sfxSortieBtn = document.getElementById('sfxSortieBtn');
+const sfxVulcanBtn = document.getElementById('sfxVulcanBtn');
+const sfxBeamBtn = document.getElementById('sfxBeamBtn');
+const sfxSaberBtn = document.getElementById('sfxSaberBtn');
+// コードネーム（3桁までの数字）正規化
+function sanitizeCodeName(raw) {
+const digitsOnly = String(raw || '').replace(/\D/g, '').slice(0, 3);
+return digitsOnly || '001';
+}
+codeNameInput.addEventListener('input', (e) => {
+const cleaned = e.target.value.replace(/\D/g, '').slice(0, 3);
+if (e.target.value !== cleaned) {
+e.target.value = cleaned;
+}
+});
+function syncIdentityDisplays() {
+codeNameDisplay.textContent = appState.codeName;
+unitPilotDisplay.textContent = ⁠${appState.unitName} / ${appState.pilotName}⁠;
+deckStencilLeft.textContent = ⁠CODE: ${appState.codeName} // ${appState.unitName}⁠;
+identityBadgeBottom.textContent = ⁠#${appState.codeName} / ${appState.unitName} / ${appState.pilotName}⁠;
+}
+function applyIdentityFromInputs() {
+appState.codeName = sanitizeCodeName(codeNameInput.value);
+appState.unitName = (unitNameInput.value || '').trim() || 'アストライオス';
+appState.pilotName = (pilotInput.value || '').trim() || 'パイロット';
+codeNameInput.value = appState.codeName;
+unitNameInput.value = appState.unitName;
+pilotInput.value = appState.pilotName;
+syncIdentityDisplays();
+}
+// ==========================================
+// 1. デッキ閃光フラッシュ連動エフェクト
+// ==========================================
+function triggerDeckFlash(flashClass) {
+weaponFlashLayer.className = 'weapon-flash-layer absolute inset-0 z-10';
+void weaponFlashLayer.offsetWidth;
+weaponFlashLayer.classList.add(flashClass);
+}
+// ==========================================
+// 2. 女性音声ナレーション（Web Speech API）
+// ==========================================
+let preferredJapaneseFemaleVoice = null;
+let standbySpeechTimer = null;
+let warningVoiceTimer = null;
+function loadVoices() {
+if (!('speechSynthesis' in window)) return;
+const voices = window.speechSynthesis.getVoices();
+const jaVoices = voices.filter(v => v.lang && v.lang.toLowerCase().includes('ja'));
+preferredJapaneseFemaleVoice =
+jaVoices.find(v => /kyoko|haruka|nanami|o-ren|female|woman/i.test(v.name)) ||
+jaVoices[0] ||
+null;
+}
+if ('speechSynthesis' in window) {
+loadVoices();
+window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+function speakJapanese(text, options = {}) {
+narrationSubtitle.textContent = text;
+if (!appState.audioEnabled || !('speechSynthesis' in window)) return;
+try {
+window.speechSynthesis.cancel();
+const utter = new SpeechSynthesisUtterance(text);
+utter.lang = 'ja-JP';
+if (preferredJapaneseFemaleVoice) {
+utter.voice = preferredJapaneseFemaleVoice;
+}
+utter.pitch = options.pitch || 1.18;
+utter.rate = options.rate || 1.04;
+utter.volume = options.volume || 1.0;
+window.speechSynthesis.speak(utter);
+} catch (e) {}
+}
+// ==========================================
+// 3. Web Audio API（宇宙空間BGM ＋ リアル重厚武装/出動SE）
+// ==========================================
+let audioCtx = null;
+let cosmicPadTimer = null;
+let warningLoopTimer = null;
+let sirenOsc = null;
+let cosmicDroneOsc1 = null;
+let cosmicDroneOsc2 = null;
+let cosmicDroneGain = null;
+let cosmicStep = 0;
+function ensureAudioContext() {
+if (!audioCtx) {
+const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+if (AudioContextClass) {
+audioCtx = new AudioContextClass();
+}
+}
+if (audioCtx && audioCtx.state === 'suspended') {
+audioCtx.resume();
+}
+}
+// コックピットスイッチ音
+function playToggleSwitchSfx() {
+if (!appState.audioEnabled) return;
+ensureAudioContext();
+if (!audioCtx) return;
+const now = audioCtx.currentTime;
+const bufferSize = Math.floor(audioCtx.sampleRate * 0.024);
+const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+const data = buffer.getChannelData(0);
+for (let i = 0; i < bufferSize; i++) {
+data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.22));
+}
+const noise = audioCtx.createBufferSource();
+noise.buffer = buffer;
+const hpFilter = audioCtx.createBiquadFilter();
+hpFilter.type = 'bandpass';
+hpFilter.frequency.value = 2400;
+const gain = audioCtx.createGain();
+gain.gain.setValueAtTime(0.38, now);
+gain.gain.exponentialRampToValueAtTime(0.001, now + 0.024);
+noise.connect(hpFilter);
+hpFilter.connect(gain);
+gain.connect(audioCtx.destination);
+noise.start(now);
+}
+// 起動サーボ音
+function playCockpitPowerUpSfx() {
+if (!appState.audioEnabled) return;
+ensureAudioContext();
+if (!audioCtx) return;
+const now = audioCtx.currentTime;
+playToggleSwitchSfx();
+const servoOsc = audioCtx.createOscillator();
+const servoGain = audioCtx.createGain();
+servoOsc.type = 'sawtooth';
+servoOsc.frequency.setValueAtTime(95, now + 0.08);
+servoOsc.frequency.exponentialRampToValueAtTime(380, now + 0.65);
+servoOsc.frequency.exponentialRampToValueAtTime(260, now + 0.88);
+const filter = audioCtx.createBiquadFilter();
+filter.type = 'lowpass';
+filter.frequency.setValueAtTime(480, now + 0.08);
+filter.frequency.exponentialRampToValueAtTime(1750, now + 0.65);
+servoGain.gain.setValueAtTime(0.001, now + 0.08);
+servoGain.gain.linearRampToValueAtTime(0.14, now + 0.25);
+servoGain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+servoOsc.connect(filter);
+filter.connect(servoGain);
+servoGain.connect(audioCtx.destination);
+servoOsc.start(now + 0.08);
+servoOsc.stop(now + 0.92);
+}
+// 1. 出動音（重厚リニアカタパルト＆深宇宙スラスター射出）
+function playSortieCatapultSfx() {
+triggerDeckFlash('flash-launch');
+if (!appState.audioEnabled) return;
+ensureAudioContext();
+if (!audioCtx) return;
+const now = audioCtx.currentTime;
+const railOsc1 = audioCtx.createOscillator();
+const railOsc2 = audioCtx.createOscillator();
+const railFilter = audioCtx.createBiquadFilter();
+const railGain = audioCtx.createGain();
+railOsc1.type = 'sawtooth';
+railOsc2.type = 'triangle';
+railOsc1.frequency.setValueAtTime(52, now);
+railOsc1.frequency.exponentialRampToValueAtTime(148, now + 0.72);
+railOsc2.frequency.setValueAtTime(78, now);
+railOsc2.frequency.exponentialRampToValueAtTime(222, now + 0.72);
+railFilter.type = 'lowpass';
+railFilter.frequency.setValueAtTime(200, now);
+railFilter.frequency.exponentialRampToValueAtTime(620, now + 0.7);
+railGain.gain.setValueAtTime(0.001, now);
+railGain.gain.linearRampToValueAtTime(0.28, now + 0.58);
+railGain.gain.exponentialRampToValueAtTime(0.01, now + 0.76);
+railOsc1.connect(railFilter);
+railOsc2.connect(railFilter);
+railFilter.connect(railGain);
+railGain.connect(audioCtx.destination);
+railOsc1.start(now);
+railOsc2.start(now);
+railOsc1.stop(now + 0.78);
+railOsc2.stop(now + 0.78);
+const clampOsc = audioCtx.createOscillator();
+const clampGain = audioCtx.createGain();
+clampOsc.type = 'triangle';
+clampOsc.frequency.setValueAtTime(125, now + 0.72);
+clampOsc.frequency.exponentialRampToValueAtTime(28, now + 1.05);
+clampGain.gain.setValueAtTime(0.45, now + 0.72);
+clampGain.gain.exponentialRampToValueAtTime(0.001, now + 1.08);
+clampOsc.connect(clampGain);
+clampGain.connect(audioCtx.destination);
+clampOsc.start(now + 0.72);
+clampOsc.stop(now + 1.1);
+const subOsc = audioCtx.createOscillator();
+const subGain = audioCtx.createGain();
+subOsc.type = 'sine';
+subOsc.frequency.setValueAtTime(84, now + 0.74);
+subOsc.frequency.exponentialRampToValueAtTime(24, now + 1.95);
+subGain.gain.setValueAtTime(0.6, now + 0.74);
+subGain.gain.exponentialRampToValueAtTime(0.001, now + 2.0);
+subOsc.connect(subGain);
+subGain.connect(audioCtx.destination);
+subOsc.start(now + 0.74);
+subOsc.stop(now + 2.05);
+const bufferSize = Math.floor(audioCtx.sampleRate * 1.75);
+const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+const data = noiseBuffer.getChannelData(0);
+for (let i = 0; i < bufferSize; i++) {
+const white = Math.random() * 2 - 1;
+data[i] = i > 0 ? data[i - 1] * 0.52 + white * 0.48 : white;
+}
+const noise = audioCtx.createBufferSource();
+noise.buffer = noiseBuffer;
+const jetFilter = audioCtx.createBiquadFilter();
+jetFilter.type = 'lowpass';
+jetFilter.frequency.setValueAtTime(135, now + 0.72);
+jetFilter.frequency.exponentialRampToValueAtTime(720, now + 1.02);
+jetFilter.frequency.exponentialRampToValueAtTime(165, now + 2.4);
+const noiseGain = audioCtx.createGain();
+noiseGain.gain.setValueAtTime(0.001, now + 0.72);
+noiseGain.gain.linearRampToValueAtTime(0.48, now + 0.92);
+noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 2.45);
+noise.connect(jetFilter);
+jetFilter.connect(noiseGain);
+noiseGain.connect(audioCtx.destination);
+noise.start(now + 0.72);
+noise.stop(now + 2.5);
+}
+// 2. バルカン砲
+function playVulcanBurstSfx() {
+triggerDeckFlash('flash-vulcan');
+if (!appState.audioEnabled) return;
+ensureAudioContext();
+if (!audioCtx) return;
+const now = audioCtx.currentTime;
+const shots = 8;
+const interval = 0.065;
+for (let s = 0; s < shots; s++) {
+const t = now + s * interval;
+const thumpOsc = audioCtx.createOscillator();
+const thumpGain = audioCtx.createGain();
+thumpOsc.type = 'sine';
+thumpOsc.frequency.setValueAtTime(175, t);
+thumpOsc.frequency.exponentialRampToValueAtTime(36, t + 0.06);
+thumpGain.gain.setValueAtTime(0.45, t);
+thumpGain.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
+thumpOsc.connect(thumpGain);
+thumpGain.connect(audioCtx.destination);
+thumpOsc.start(t);
+thumpOsc.stop(t + 0.07);
+const bSize = Math.floor(audioCtx.sampleRate * 0.05);
+const nBuf = audioCtx.createBuffer(1, bSize, audioCtx.sampleRate);
+const ch = nBuf.getChannelData(0);
+for (let i = 0; i < bSize; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bSize * 0.28));
+const nSrc = audioCtx.createBufferSource();
+nSrc.buffer = nBuf;
+const bp = audioCtx.createBiquadFilter();
+bp.type = 'bandpass';
+bp.frequency.value = 980;
+bp.Q.value = 1.4;
+const nGain = audioCtx.createGain();
+nGain.gain.setValueAtTime(0.36, t);
+nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+nSrc.connect(bp);
+bp.connect(nGain);
+nGain.connect(audioCtx.destination);
+nSrc.start(t);
+}
+}
+// ★ 3. ビームライフル／ビーム砲（V7刷新：初速の鋭い高エネルギー・クラック＆高速プラズマ掃引＋重低音パンチ）
+function playBeamCannonSfx() {
+triggerDeckFlash('flash-beam');
+if (!appState.audioEnabled) return;
+ensureAudioContext();
+if (!audioCtx) return;
+const now = audioCtx.currentTime;
+// A. 初速の鋭い高エネルギー・クラック（0ms～18msの瞬発トランジェント）
+const snapSize = Math.floor(audioCtx.sampleRate * 0.045);
+const snapBuf = audioCtx.createBuffer(1, snapSize, audioCtx.sampleRate);
+const snapData = snapBuf.getChannelData(0);
+for (let i = 0; i < snapSize; i++) {
+snapData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (snapSize * 0.14));
+}
+const snapSrc = audioCtx.createBufferSource();
+snapSrc.buffer = snapBuf;
+const snapHp = audioCtx.createBiquadFilter();
+snapHp.type = 'highpass';
+snapHp.frequency.setValueAtTime(1400, now);
+const snapGain = audioCtx.createGain();
+snapGain.gain.setValueAtTime(0.55, now);
+snapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+snapSrc.connect(snapHp);
+snapHp.connect(snapGain);
+snapGain.connect(audioCtx.destination);
+snapSrc.start(now);
+// B. 鋭く落ち込む高出力プラズマ・ビーム線（ダシュッ！キュィィィン！と素早く掃引）
+const beamOsc1 = audioCtx.createOscillator();
+const beamOsc2 = audioCtx.createOscillator();
+const beamFilter = audioCtx.createBiquadFilter();
+const beamGain = audioCtx.createGain();
+beamOsc1.type = 'sawtooth';
+beamOsc2.type = 'square';
+// 溜めを作らず初速から一気に鋭くスイープ（0.34sでキレよく収束）
+beamOsc1.frequency.setValueAtTime(3600, now);
+beamOsc1.frequency.exponentialRampToValueAtTime(620, now + 0.07);
+beamOsc1.frequency.exponentialRampToValueAtTime(135, now + 0.22);
+beamOsc1.frequency.exponentialRampToValueAtTime(52, now + 0.38);
+beamOsc2.frequency.setValueAtTime(1800, now);
+beamOsc2.frequency.exponentialRampToValueAtTime(310, now + 0.07);
+beamOsc2.frequency.exponentialRampToValueAtTime(75, now + 0.22);
+beamOsc2.frequency.exponentialRampToValueAtTime(32, now + 0.38);
+beamFilter.type = 'bandpass';
+beamFilter.frequency.setValueAtTime(4200, now);
+beamFilter.frequency.exponentialRampToValueAtTime(950, now + 0.09);
+beamFilter.frequency.exponentialRampToValueAtTime(240, now + 0.36);
+beamFilter.Q.value = 2.6;
+beamGain.gain.setValueAtTime(0.001, now);
+beamGain.gain.linearRampToValueAtTime(0.46, now + 0.006);
+beamGain.gain.exponentialRampToValueAtTime(0.18, now + 0.14);
+beamGain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+beamOsc1.connect(beamFilter);
+beamOsc2.connect(beamFilter);
+beamFilter.connect(beamGain);
+beamGain.connect(audioCtx.destination);
+beamOsc1.start(now);
+beamOsc2.start(now);
+beamOsc1.stop(now + 0.42);
+beamOsc2.stop(now + 0.42);
+// C. タイトな重低音コアパンチ（撃ち抜きの手応え）
+const punchOsc = audioCtx.createOscillator();
+const punchGain = audioCtx.createGain();
+punchOsc.type = 'sine';
+punchOsc.frequency.setValueAtTime(195, now);
+punchOsc.frequency.exponentialRampToValueAtTime(38, now + 0.19);
+punchGain.gain.setValueAtTime(0.52, now);
+punchGain.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+punchOsc.connect(punchGain);
+punchGain.connect(audioCtx.destination);
+punchOsc.start(now);
+punchOsc.stop(now + 0.22);
+// D. 空気を切り裂くプラズマ残響テール（短くキレ良く）
+const tailSize = Math.floor(audioCtx.sampleRate * 0.28);
+const tailBuf = audioCtx.createBuffer(1, tailSize, audioCtx.sampleRate);
+const tailCh = tailBuf.getChannelData(0);
+for (let i = 0; i < tailSize; i++) {
+tailCh[i] = (Math.random() * 2 - 1) * Math.exp(-i / (tailSize * 0.35));
+}
+const tailSrc = audioCtx.createBufferSource();
+tailSrc.buffer = tailBuf;
+const tailBp = audioCtx.createBiquadFilter();
+tailBp.type = 'bandpass';
+tailBp.frequency.setValueAtTime(2200, now);
+tailBp.frequency.exponentialRampToValueAtTime(420, now + 0.26);
+tailBp.Q.value = 1.9;
+const tailGain = audioCtx.createGain();
+tailGain.gain.setValueAtTime(0.32, now);
+tailGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+tailSrc.connect(tailBp);
+tailBp.connect(tailGain);
+tailGain.connect(audioCtx.destination);
+tailSrc.start(now);
+}
+// 4. ビームサーベル
+function playBeamSaberSfx() {
+triggerDeckFlash('flash-saber');
+if (!appState.audioEnabled) return;
+ensureAudioContext();
+if (!audioCtx) return;
+const now = audioCtx.currentTime;
+const igniteOsc = audioCtx.createOscillator();
+const igniteSub = audioCtx.createOscillator();
+const igniteFilter = audioCtx.createBiquadFilter();
+const igniteGain = audioCtx.createGain();
+igniteOsc.type = 'sawtooth';
+igniteSub.type = 'sine';
+igniteOsc.frequency.setValueAtTime(760, now);
+igniteOsc.frequency.exponentialRampToValueAtTime(165, now + 0.16);
+igniteOsc.frequency.exponentialRampToValueAtTime(104, now + 0.36);
+igniteSub.frequency.setValueAtTime(190, now);
+igniteSub.frequency.exponentialRampToValueAtTime(52, now + 0.36);
+igniteFilter.type = 'lowpass';
+igniteFilter.frequency.setValueAtTime(1400, now);
+igniteFilter.frequency.exponentialRampToValueAtTime(360, now + 0.36);
+igniteGain.gain.setValueAtTime(0.001, now);
+igniteGain.gain.linearRampToValueAtTime(0.38, now + 0.03);
+igniteGain.gain.exponentialRampToValueAtTime(0.05, now + 0.38);
+igniteOsc.connect(igniteFilter);
+igniteSub.connect(igniteFilter);
+igniteFilter.connect(igniteGain);
+igniteGain.connect(audioCtx.destination);
+igniteOsc.start(now);
+igniteSub.start(now);
+igniteOsc.stop(now + 0.4);
+igniteSub.stop(now + 0.4);
+const bladeOsc1 = audioCtx.createOscillator();
+const bladeOsc2 = audioCtx.createOscillator();
+const swingFilter = audioCtx.createBiquadFilter();
+const bladeGain = audioCtx.createGain();
+bladeOsc1.type = 'sawtooth';
+bladeOsc2.type = 'triangle';
+bladeOsc1.frequency.setValueAtTime(104, now + 0.24);
+bladeOsc1.frequency.exponentialRampToValueAtTime(245, now + 0.46);
+bladeOsc1.frequency.exponentialRampToValueAtTime(98, now + 0.68);
+bladeOsc1.frequency.exponentialRampToValueAtTime(305, now + 0.85);
+bladeOsc1.frequency.exponentialRampToValueAtTime(112, now + 1.1);
+bladeOsc2.frequency.setValueAtTime(208, now + 0.24);
+bladeOsc2.frequency.exponentialRampToValueAtTime(490, now + 0.46);
+bladeOsc2.frequency.exponentialRampToValueAtTime(196, now + 0.68);
+bladeOsc2.frequency.exponentialRampToValueAtTime(610, now + 0.85);
+bladeOsc2.frequency.exponentialRampToValueAtTime(224, now + 1.1);
+swingFilter.type = 'lowpass';
+swingFilter.frequency.setValueAtTime(620, now + 0.24);
+swingFilter.frequency.exponentialRampToValueAtTime(1950, now + 0.46);
+swingFilter.frequency.exponentialRampToValueAtTime(720, now + 0.68);
+swingFilter.frequency.exponentialRampToValueAtTime(2300, now + 0.85);
+swingFilter.frequency.exponentialRampToValueAtTime(520, now + 1.1);
+bladeGain.gain.setValueAtTime(0.001, now + 0.24);
+bladeGain.gain.linearRampToValueAtTime(0.34, now + 0.34);
+bladeGain.gain.linearRampToValueAtTime(0.4, now + 0.46);
+bladeGain.gain.linearRampToValueAtTime(0.24, now + 0.68);
+bladeGain.gain.linearRampToValueAtTime(0.38, now + 0.85);
+bladeGain.gain.exponentialRampToValueAtTime(0.001, now + 1.14);
+bladeOsc1.connect(swingFilter);
+bladeOsc2.connect(swingFilter);
+swingFilter.connect(bladeGain);
+bladeGain.connect(audioCtx.destination);
+bladeOsc1.start(now + 0.24);
+bladeOsc2.start(now + 0.24);
+bladeOsc1.stop(now + 1.16);
+bladeOsc2.stop(now + 1.16);
+const bSize = Math.floor(audioCtx.sampleRate * 0.88);
+const nBuf = audioCtx.createBuffer(1, bSize, audioCtx.sampleRate);
+const ch = nBuf.getChannelData(0);
+for (let i = 0; i < bSize; i++) ch[i] = Math.random() * 2 - 1;
+const nSrc = audioCtx.createBufferSource();
+nSrc.buffer = nBuf;
+const bpNoise = audioCtx.createBiquadFilter();
+bpNoise.type = 'bandpass';
+bpNoise.frequency.setValueAtTime(750, now + 0.26);
+bpNoise.frequency.exponentialRampToValueAtTime(1850, now + 0.46);
+bpNoise.frequency.exponentialRampToValueAtTime(2100, now + 0.85);
+bpNoise.Q.value = 1.6;
+const nGain = audioCtx.createGain();
+nGain.gain.setValueAtTime(0.001, now + 0.26);
+nGain.gain.linearRampToValueAtTime(0.2, now + 0.46);
+nGain.gain.linearRampToValueAtTime(0.24, now + 0.85);
+nGain.gain.exponentialRampToValueAtTime(0.001, now + 1.12);
+nSrc.connect(bpNoise);
+bpNoise.connect(nGain);
+nGain.connect(audioCtx.destination);
+nSrc.start(now + 0.26);
+nSrc.stop(now + 1.14);
+}
+// 深宇宙・コスミックアンビエントBGM
+function startCosmicSpaceBgm() {
+stopCosmicSpaceBgm();
+if (!appState.audioEnabled || !audioCtx) return;
+const now = audioCtx.currentTime;
+cosmicDroneOsc1 = audioCtx.createOscillator();
+cosmicDroneOsc2 = audioCtx.createOscillator();
+const droneFilter = audioCtx.createBiquadFilter();
+cosmicDroneGain = audioCtx.createGain();
+cosmicDroneOsc1.type = 'sine';
+cosmicDroneOsc2.type = 'triangle';
+cosmicDroneOsc1.frequency.setValueAtTime(55.0, now);
+cosmicDroneOsc2.frequency.setValueAtTime(82.41, now);
+droneFilter.type = 'lowpass';
+droneFilter.frequency.setValueAtTime(190, now);
+cosmicDroneGain.gain.setValueAtTime(0.001, now);
+cosmicDroneGain.gain.linearRampToValueAtTime(appState.mode === 'warning' ? 0.11 : 0.085, now + 1.2);
+cosmicDroneOsc1.connect(droneFilter);
+cosmicDroneOsc2.connect(droneFilter);
+droneFilter.connect(cosmicDroneGain);
+cosmicDroneGain.connect(audioCtx.destination);
+cosmicDroneOsc1.start(now);
+cosmicDroneOsc2.start(now);
+cosmicStep = 0;
+const intervalMs = appState.mode === 'warning' ? 240 : appState.mode === 'launch' ? 210 : 520;
+const spaceChords = [
+[220.00, 329.63, 493.88],
+[174.61, 261.63, 440.00],
+[196.00, 293.66, 493.88],
+[164.81, 246.94, 392.00]
+];
+const playCosmicStep = () => {
+if (!appState.audioEnabled || !audioCtx) return;
+const t = audioCtx.currentTime;
+const chordIdx = Math.floor(cosmicStep / 4) % spaceChords.length;
+const noteIdx = cosmicStep % 3;
+const freq = spaceChords[chordIdx][noteIdx];
+const padOsc = audioCtx.createOscillator();
+const padFilter = audioCtx.createBiquadFilter();
+const padGain = audioCtx.createGain();
+padOsc.type = 'sine';
+padOsc.frequency.setValueAtTime(freq, t);
+padFilter.type = 'lowpass';
+padFilter.frequency.setValueAtTime(appState.mode === 'standby' ? 920 : 1450, t);
+const dur = appState.mode === 'standby' ? 1.45 : 0.45;
+const peak = appState.mode === 'standby' ? 0.045 : 0.055;
+padGain.gain.setValueAtTime(0.001, t);
+padGain.gain.linearRampToValueAtTime(peak, t + 0.18);
+padGain.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+padOsc.connect(padFilter);
+padFilter.connect(padGain);
+padGain.connect(audioCtx.destination);
+padOsc.start(t);
+padOsc.stop(t + dur + 0.05);
+if (appState.mode === 'standby' && cosmicStep % 8 === 0) {
+const pingOsc = audioCtx.createOscillator();
+const pingGain = audioCtx.createGain();
+pingOsc.type = 'sine';
+pingOsc.frequency.setValueAtTime(880, t + 0.08);
+pingOsc.frequency.exponentialRampToValueAtTime(659.25, t + 0.55);
+pingGain.gain.setValueAtTime(0.001, t + 0.08);
+pingGain.gain.linearRampToValueAtTime(0.02, t + 0.12);
+pingGain.gain.exponentialRampToValueAtTime(0.0005, t + 0.6);
+pingOsc.connect(pingGain);
+pingGain.connect(audioCtx.destination);
+pingOsc.start(t + 0.08);
+pingOsc.stop(t + 0.62);
+}
+cosmicStep++;
+};
+playCosmicStep();
+cosmicPadTimer = setInterval(playCosmicStep, intervalMs);
+}
+function stopCosmicSpaceBgm() {
+if (cosmicPadTimer) {
+clearInterval(cosmicPadTimer);
+cosmicPadTimer = null;
+}
+if (cosmicDroneOsc1) {
+try { cosmicDroneOsc1.stop(); cosmicDroneOsc1.disconnect(); } catch (e) {}
+cosmicDroneOsc1 = null;
+}
+if (cosmicDroneOsc2) {
+try { cosmicDroneOsc2.stop(); cosmicDroneOsc2.disconnect(); } catch (e) {}
+cosmicDroneOsc2 = null;
+}
+cosmicDroneGain = null;
+}
+function startWarningSiren() {
+stopWarningSiren();
+if (!appState.audioEnabled || !audioCtx || appState.mode !== 'warning') return;
+const now = audioCtx.currentTime;
+sirenOsc = audioCtx.createOscillator();
+const sirenGain = audioCtx.createGain();
+sirenOsc.type = 'triangle';
+sirenOsc.frequency.value = 320;
+sirenGain.gain.value = 0.11;
+sirenOsc.connect(sirenGain);
+sirenGain.connect(audioCtx.destination);
+sirenOsc.start(now);
+}
+function stopWarningSiren() {
+if (sirenOsc) {
+try { sirenOsc.stop(); sirenOsc.disconnect(); } catch (e) {}
+sirenOsc = null;
+}
+}
+function triggerWarningPulse() {
+if (!appState.audioEnabled || !audioCtx || appState.mode !== 'warning') return;
+const now = audioCtx.currentTime;
+if (sirenOsc) {
+sirenOsc.frequency.cancelScheduledValues(now);
+sirenOsc.frequency.setValueAtTime(310, now);
+sirenOsc.frequency.exponentialRampToValueAtTime(580, now + 0.45);
+sirenOsc.frequency.exponentialRampToValueAtTime(310, now + 0.95);
+}
+[0, 0.09, 0.18, 0.27].forEach((offset, i) => {
+const osc = audioCtx.createOscillator();
+const gain = audioCtx.createGain();
+osc.type = 'square';
+osc.frequency.setValueAtTime(i === 3 ? 1240 : 980, now + offset);
+gain.gain.setValueAtTime(0.001, now + offset);
+gain.gain.linearRampToValueAtTime(0.075, now + offset + 0.01);
+gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.07);
+osc.connect(gain);
+gain.connect(audioCtx.destination);
+osc.start(now + offset);
+osc.stop(now + offset + 0.075);
+});
+}
+function clearAllModeTimers() {
+if (warningLoopTimer) { clearInterval(warningLoopTimer); warningLoopTimer = null; }
+if (standbySpeechTimer) { clearInterval(standbySpeechTimer); standbySpeechTimer = null; }
+if (warningVoiceTimer) { clearInterval(warningVoiceTimer); warningVoiceTimer = null; }
+}
+// ==========================================
+// 4. モード切替制御（待機 / 警告 / 発進）
+// ==========================================
+function setDeckMode(newMode, playSwitchSound = true) {
+appState.mode = newMode;
+clearAllModeTimers();
+if (playSwitchSound) {
+playToggleSwitchSfx();
+}
+bodyEl.classList.remove('state-standby', 'state-warning', 'state-launch');
+bodyEl.classList.add(⁠state-${newMode}⁠);
+document.querySelectorAll('.mode-btn').forEach(btn => {
+const m = btn.dataset.mode;
+if (m === newMode) {
+if (newMode === 'standby') {
+btn.className = 'mode-btn compact-tap-btn w-full h-8 sm:h-9 px-1.5 rounded-lg font-bold text-[10px] sm:text-[11px] tracking-wider bg-cyan-500 text-slate-950 shadow-[0_0_12px_rgba(56,189,248,0.65)] flex items-center justify-between';
+} else if (newMode === 'warning') {
+btn.className = 'mode-btn compact-tap-btn w-full h-8 sm:h-9 px-1.5 rounded-lg font-bold text-[10px] sm:text-[11px] tracking-wider bg-gradient-to-r from-red-600 to-amber-500 text-white shadow-[0_0_16px_rgba(239,68,68,0.85)] flex items-center justify-between';
+} else {
+btn.className = 'mode-btn compact-tap-btn w-full h-8 sm:h-9 px-1.5 rounded-lg font-black text-[10px] sm:text-[11px] tracking-wider bg-emerald-400 text-slate-950 shadow-[0_0_16px_rgba(52,211,153,0.85)] flex items-center justify-between';
+}
+} else {
+if (m === 'standby') {
+btn.className = 'mode-btn compact-tap-btn w-full h-8 sm:h-9 px-1.5 rounded-lg font-bold text-[10px] sm:text-[11px] tracking-wider bg-slate-900 text-cyan-300 border border-cyan-500/50 flex items-center justify-between';
+} else if (m === 'warning') {
+btn.className = 'mode-btn compact-tap-btn w-full h-8 sm:h-9 px-1.5 rounded-lg font-bold text-[10px] sm:text-[11px] tracking-wider bg-slate-900 text-amber-400 border border-amber-500/50 flex items-center justify-between';
+} else {
+btn.className = 'mode-btn compact-tap-btn w-full h-8 sm:h-9 px-1.5 rounded-lg font-black text-[10px] sm:text-[11px] tracking-wider bg-slate-900 text-emerald-300 border border-emerald-500/50 flex items-center justify-between';
+}
+}
+});
+if (appState.audioEnabled) {
+ensureAudioContext();
+startCosmicSpaceBgm();
+if (newMode === 'warning') {
+startWarningSiren();
+} else {
+stopWarningSiren();
+}
+} else {
+stopCosmicSpaceBgm();
+stopWarningSiren();
+}
+if (newMode === 'standby') {
+statusLed.className = 'w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#38bdf8]';
+statusCode.className = 'font-orbitron text-[11px] sm:text-xs font-black tracking-widest text-cyan-300';
+statusCode.textContent = 'STANDBY';
+statusSubText.textContent = '深宇宙管制待機・テレメトリ監視中';
+deckWarningBanner.classList.add('hidden');
+launchCalloutBanner.classList.add('hidden');
+appState.shaftSpeed = 0.28;
+const playNextStandbyLine = () => {
+const line = STANDBY_LINES[appState.narrationIndex % STANDBY_LINES.length];
+appState.narrationIndex++;
+speakJapanese(line, { pitch: 1.16, rate: 1.03 });
+};
+playNextStandbyLine();
+standbySpeechTimer = setInterval(playNextStandbyLine, 10000);
+} else if (newMode === 'warning') {
+statusLed.className = 'w-2 h-2 rounded-full bg-red-500 animate-ping';
+statusCode.className = 'font-orbitron text-[11px] sm:text-xs font-black tracking-widest text-amber-400';
+statusCode.textContent = 'WARNING';
+statusSubText.textContent = 'リフト上昇中 // 宇宙ハッチ開放';
+deckWarningBanner.classList.remove('hidden');
+launchCalloutBanner.classList.add('hidden');
+appState.shaftSpeed = 5.4;
+if (appState.elevation >= 0) appState.elevation = -45.0;
+triggerWarningPulse();
+warningLoopTimer = setInterval(triggerWarningPulse, 1000);
+speakJapanese('ワーニング、ワーニング！オリジナルハンガーデック、リフト上昇開始。ハッチ開放します！', { pitch: 1.24, rate: 1.12 });
+warningVoiceTimer = setInterval(() => {
+speakJapanese('ワーニング！リフト上昇中、衝撃に備えてください！', { pitch: 1.24, rate: 1.12 });
+}, 6400);
+} else if (newMode === 'launch') {
+statusLed.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_12px_#34d399]';
+statusCode.className = 'font-orbitron text-[11px] sm:text-xs font-black tracking-widest text-emerald-300';
+statusCode.textContent = 'LAUNCH';
+statusSubText.textContent = 'クランプ解除 // カタパルト発進！';
+deckWarningBanner.classList.add('hidden');
+appState.shaftSpeed = 14.0;
+appState.elevation = 0.0;
+const calloutMsg = ⁠コードネーム${appState.codeName}、${appState.unitName}、${appState.pilotName}、出動！⁠;
+launchCalloutText.textContent = calloutMsg;
+launchCalloutBanner.classList.remove('hidden');
+playSortieCatapultSfx();
+speakJapanese(calloutMsg, { pitch: 1.22, rate: 1.06 });
+setTimeout(() => {
+if (appState.mode === 'launch') {
+appState.shaftSpeed = 2.0;
+launchCalloutBanner.classList.add('hidden');
+}
+}, 3800);
+}
+}
+// ==========================================
+// 5. Canvas描画（深宇宙の星＆カタパルトシャフト上昇錯視）
+// ==========================================
+const stars = Array.from({ length: 75 }, () => ({
+x: Math.random(),
+y: Math.random(),
+r: 0.7 + Math.random() * 1.8,
+speedFactor: 0.25 + Math.random() * 0.9,
+alpha: 0.25 + Math.random() * 0.7
+}));
+function resizeCanvas() {
+const dpr = window.devicePixelRatio || 1;
+canvas.width = window.innerWidth * dpr;
+canvas.height = window.innerHeight * dpr;
+ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function renderShaftAnimation() {
+const w = window.innerWidth;
+const h = window.innerHeight;
+const panelWidth = rightControlPanel ? rightControlPanel.offsetWidth : 0;
+const cx = (w - panelWidth) / 2;
+const cy = h / 2;
+ctx.clearRect(0, 0, w, h);
+const spaceGrad = ctx.createRadialGradient(cx, cy, 40, cx, cy, Math.max(w, h) * 0.85);
+spaceGrad.addColorStop(0, '#0b1528');
+spaceGrad.addColorStop(0.55, '#050914');
+spaceGrad.addColorStop(1, '#010205');
+ctx.fillStyle = spaceGrad;
+ctx.fillRect(0, 0, w, h);
+if (appState.mode === 'warning') {
+appState.elevation = Math.min(0.0, appState.elevation + 0.09);
+telemetryAltitude.textContent = ⁠DEPTH: ${appState.elevation.toFixed(1)}m⁠;
+telemetryGravity.textContent = ⁠LIFT: +1.18G ▲⁠;
+} else if (appState.mode === 'launch') {
+telemetryAltitude.textContent = ⁠SURFACE: 0.0m [CLEAR]⁠;
+telemetryGravity.textContent = ⁠THRUST: 3.40G MAX⁠;
+} else {
+telemetryAltitude.textContent = ⁠DEPTH: ${appState.elevation.toFixed(1)}m⁠;
+telemetryGravity.textContent = ⁠SPACE: 0.00G⁠;
+}
+appState.scrollOffset = (appState.scrollOffset + appState.shaftSpeed) % 72;
+for (const st of stars) {
+st.y += (appState.shaftSpeed * 0.0012 * st.speedFactor);
+if (st.y > 1) {
+st.y = 0;
+st.x = Math.random();
+}
+ctx.fillStyle = ⁠rgba(219, 234, 254, ${st.alpha})⁠;
+ctx.beginPath();
+ctx.arc(st.x * w, st.y * h, st.r, 0, Math.PI * 2);
+ctx.fill();
+}
+const isWarning = appState.mode === 'warning';
+const isLaunch = appState.mode === 'launch';
+const rgb = appState.lightRgb;
+ctx.strokeStyle = isWarning
+? 'rgba(239, 68, 68, 0.35)'
+: isLaunch
+? 'rgba(52, 211, 153, 0.35)'
+: ⁠rgba(${rgb}, 0.16)⁠;
+ctx.lineWidth = isWarning || isLaunch ? 1.6 : 1.1;
+const rays = 14;
+for (let i = 0; i < rays; i++) {
+const angle = (Math.PI * 2 * i) / rays;
+ctx.beginPath();
+ctx.moveTo(cx + Math.cos(angle) * 80, cy + Math.sin(angle) * 80);
+ctx.lineTo(cx + Math.cos(angle) * w, cy + Math.sin(angle) * w);
+ctx.stroke();
+}
+const step = 72;
+for (let y = appState.scrollOffset - step; y < h + step; y += step) {
+ctx.strokeStyle = isWarning
+? 'rgba(245, 158, 11, 0.38)'
+: isLaunch
+? ⁠rgba(${rgb}, 0.45)⁠
+: ⁠rgba(${rgb}, 0.13)⁠;
+ctx.lineWidth = isWarning ? 2.5 : 1.2;
+ctx.beginPath();
+ctx.moveTo(0, y);
+ctx.lineTo(w, y);
+ctx.stroke();
+}
+const rings = 5;
+const progress = appState.scrollOffset / step;
+for (let r = 0; r < rings; r++) {
+const t = (r + progress) / rings;
+const scale = 0.38 + Math.pow(t, 1.3) * 0.72;
+const rw = (w - panelWidth) * scale;
+const rh = h * scale;
+const alpha = (1 - t) * (isWarning || isLaunch ? 0.42 : 0.18);
+ctx.strokeStyle = isWarning
+? ⁠rgba(239, 68, 68, ${alpha})⁠
+: ⁠rgba(${rgb}, ${alpha})⁠;
+ctx.lineWidth = 1.8;
+ctx.strokeRect(cx - rw / 2, cy - rh / 2, rw, rh);
+}
+requestAnimationFrame(renderShaftAnimation);
+}
+// ==========================================
+// 6. タッチ＆クリック統一ハンドラ
+// ==========================================
+function bindTap(element, handler) {
+if (!element) return;
+let lastTouchTime = 0;
+element.addEventListener('touchend', (e) => {
+e.preventDefault();
+lastTouchTime = Date.now();
+handler(e);
+}, { passive: false });
+element.addEventListener('click', (e) => {
+if (Date.now() - lastTouchTime < 450) return;
+handler(e);
+});
+}
+syncIdentityDisplays();
+bindTap(startDeckBtn, () => {
+applyIdentityFromInputs();
+identityModal.style.display = 'none';
+ensureAudioContext();
+playCockpitPowerUpSfx();
+setTimeout(() => {
+setDeckMode('standby', false);
+}, 650);
+});
+bindTap(editIdentityBtn, () => {
+playToggleSwitchSfx();
+codeNameInput.value = appState.codeName;
+unitNameInput.value = appState.unitName;
+pilotInput.value = appState.pilotName;
+identityModal.style.display = 'flex';
+});
+document.querySelectorAll('.mode-btn').forEach(btn => {
+bindTap(btn, () => {
+setDeckMode(btn.dataset.mode, true);
+});
+});
+bindTap(sfxSortieBtn, () => {
+playSortieCatapultSfx();
+narrationSubtitle.textContent = '▶ 重厚リニアカタパルト射出・深宇宙スラスター全開！';
+});
+bindTap(sfxVulcanBtn, () => {
+playVulcanBurstSfx();
+narrationSubtitle.textContent = '▶ 高圧機関砲・重みあるボルト作動連射！';
+});
+bindTap(sfxBeamBtn, () => {
+playBeamCannonSfx();
+narrationSubtitle.textContent = '▶ 高出力ビームライフル・鋭角プラズマ掃引射撃！';
+});
+bindTap(sfxSaberBtn, () => {
+playBeamSaberSfx();
+narrationSubtitle.textContent = '▶ プラズマ刃展開・高速スイング斬撃！';
+});
+bindTap(muteToggleBtn, () => {
+appState.audioEnabled = !appState.audioEnabled;
+if (appState.audioEnabled) {
+muteIcon.textContent = '🔊';
+muteToggleBtn.classList.add('bg-cyan-500/20', 'border-cyan-400/70', 'text-cyan-300');
+muteToggleBtn.classList.remove('bg-slate-800', 'border-slate-600', 'text-slate-400');
+ensureAudioContext();
+playToggleSwitchSfx();
+setDeckMode(appState.mode, false);
+} else {
+muteIcon.textContent = '🔇';
+muteToggleBtn.classList.remove('bg-cyan-500/20', 'border-cyan-400/70', 'text-cyan-300');
+muteToggleBtn.classList.add('bg-slate-800', 'border-slate-600', 'text-slate-400');
+stopCosmicSpaceBgm();
+stopWarningSiren();
+clearAllModeTimers();
+if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+});
+document.querySelectorAll('.light-color-btn').forEach(btn => {
+bindTap(btn, () => {
+playToggleSwitchSfx();
+appState.lightRgb = btn.dataset.rgb;
+document.documentElement.style.setProperty('--light-rgb', appState.lightRgb);
+document.querySelectorAll('.light-color-btn').forEach(b => {
+b.classList.remove('ring-2', 'ring-white');
+b.classList.add('opacity-75');
+});
+btn.classList.add('ring-2', 'ring-white');
+btn.classList.remove('opacity-75');
+});
+});
+lightIntensitySlider.addEventListener('input', (e) => {
+appState.lightIntensity = parseFloat(e.target.value);
+document.documentElement.style.setProperty('--light-intensity', appState.lightIntensity);
+});
+function checkOrientation() {
+if (window.innerHeight > window.innerWidth) {
+portraitNotice.classList.remove('hidden');
+portraitNotice.classList.add('flex');
+} else {
+portraitNotice.classList.add('hidden');
+portraitNotice.classList.remove('flex');
+}
+}
+window.addEventListener('resize', () => {
+resizeCanvas();
+checkOrientation();
+});
+window.addEventListener('load', () => {
+resizeCanvas();
+checkOrientation();
+renderShaftAnimation();
+});
+</script>
+</body>
+</html>
